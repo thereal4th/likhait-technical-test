@@ -72,13 +72,13 @@ export async function getExpenses(
 /**
  * Fetch all categories
  */
-export async function fetchCategories(): Promise<
-  Category[]
-> {
+export async function fetchCategories(): Promise<Category[]> {
   const response = await fetch(`${API_BASE_URL}/categories`);
+
   if (!response.ok) {
-    throw new Error("Failed to fetch categories");
+    throw new Error(await getErrorMessage(response, "Failed to fetch categories"));
   }
+
   return response.json();
 }
 
