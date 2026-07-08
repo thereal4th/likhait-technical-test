@@ -46,7 +46,7 @@ async function findCategoryIdByName(categoryName: string): Promise<number> {
 export async function fetchExpenses(): Promise<Expense[]> {
   const response = await fetch(`${API_BASE_URL}/expenses`);
   if (!response.ok) {
-    throw new Error("Failed to fetch expenses");
+    throw new Error(await getErrorMessage(response, "Failed to fetch expenses"));
   }
   return response.json();
 }
@@ -61,9 +61,11 @@ export async function getExpenses(
   const response = await fetch(
     `${API_BASE_URL}/expenses?year=${year}&month=${month}`,
   );
+
   if (!response.ok) {
-    throw new Error("Failed to fetch expenses");
+    throw new Error(await getErrorMessage(response, "Failed to fetch expenses"));
   }
+
   return response.json();
 }
 
