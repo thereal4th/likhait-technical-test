@@ -137,16 +137,34 @@ export async function updateExpense(
   id: number,
   data: Partial<ExpenseFormData>,
 ): Promise<Expense> {
+  const expenseData: ExpensePayload = {};
+
+  if (data.description !== undefined) {
+    expenseData.description = data.description;
+  }
+
+  if (data.amount !== undefined) {
+    expenseData.amount = data.amount;
+  }
+
+  if (data.date !== undefined) {
+    expenseData.date = data.date;
+  }
+
+  if (data.category !== undefined) {
+    expenseData.category_id = await findCategoryIdByName(data.category);
+  }
+
   const response = await fetch(`${API_BASE_URL}/expenses/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ expense: data }),
+    body: JSON.stringify({ expense: expenseData }),
   });
 
   if (!response.ok) {
-    throw new Error("Failed to update expense");
+    throw new Error(await getErrorMessage(response, "Failed to update expense"));
   }
 
   return response.json();
