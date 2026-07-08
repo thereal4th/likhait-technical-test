@@ -2,9 +2,43 @@
  * API service for communicating with the backend
  */
 
-import { Expense, ExpenseFormData } from "../types";
+import { Category, Expense, ExpenseFormData } from "../types";
 
 const API_BASE_URL = "http://localhost:3000/api";
+
+interface ExpensePayload {
+  description?: string;
+  amount: string;
+  category_id?: number;
+  date?: string;
+}
+
+async function getErrorMessage(
+  response: Response,
+  fallbackMessage: string,
+): Promise<string> {
+  try {
+    const data = await response.json();
+
+    if (Array.isArray(data.errors) && data.errors.length > 0) {
+      return data.errors.join(", ");
+    }
+  } catch {
+    //empty catch block to handle JSON parsing errors 
+  }
+
+  return fallbackMessage;
+}
+
+async function findCategoryIdByName(categoryName: string): Promise<number> {
+  const categories = await fetchCategories();
+  const category = categories.find((c) => c.name === categoryName);
+
+  if(!category){
+    throw new Error(`Category with name ${categoryName} does not exist`);
+  }
+  return category.id;
+}
 
 /**
  * Fetch all expenses
@@ -37,7 +71,7 @@ export async function getExpenses(
  * Fetch all categories
  */
 export async function fetchCategories(): Promise<
-  Array<{ id: number; name: string }>
+  Category[]
 > {
   const response = await fetch(`${API_BASE_URL}/categories`);
   if (!response.ok) {
