@@ -1,18 +1,28 @@
 import React, { useState, useEffect } from "react";
-import { getExpenses, createExpense } from "../services/api";
-import { Expense, ExpenseFormData } from "../types";
+import {
+  createCategory,
+  createExpense,
+  fetchCategories,
+  getExpenses,
+} from "../services/api";
+import { Category, Expense, ExpenseFormData } from "../types";
 import YearNavigation from "../components/YearNavigation";
 import { MonthNavigation } from "../components/MonthNavigation";
 import CategoryBreakdown from "../components/CategoryBreakdown";
 import { CalendarExpenseTable } from "../components/CalendarExpenseTable";
 import { ExpenseForm } from "../components/ExpenseForm";
-import { Modal, Button } from "../vibes";
+import { Modal, Button, TextField } from "../vibes";
 import { COLORS } from "../constants/colors";
 
 const HistoryPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [categoryName, setCategoryName] = useState("");
+  const [categoryError, setCategoryError] = useState<string | undefined>();
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
 
   // Get year and month from URL params, default to current date if not provided
   const getInitialYearMonth = () => {
@@ -49,6 +59,10 @@ const HistoryPage: React.FC = () => {
     fetchExpenses();
   }, [selectedYear, selectedMonth]);
 
+  useEffect(() => {
+    loadCategories();
+  }, []);
+
   const fetchExpenses = async () => {
     try {
       setLoading(true);
@@ -59,6 +73,21 @@ const HistoryPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadCategories = async () => {
+    try {
+      const data = await fetchCategories();
+      setCategories(data);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
+
+  const closeCategoryModal = () => {
+    setIsCategoryModalOpen(false);
+    setCategoryName("");
+    setCategoryError(undefined);
   };
 
   const handleYearChange = (year: number) => {
@@ -82,6 +111,36 @@ const HistoryPage: React.FC = () => {
     }
   };
 
+  const handleAddCategory = async (event: React.FormEvent) => {
+    event.preventDefault();
+
+    const trimmedName = categoryName.trim();
+
+    if (!trimmedName) {
+      setCategoryError("Category name is required");
+      return;
+    }
+
+    try {
+      setIsCreatingCategory(true);
+      setCategoryError(undefined);
+
+      const createdCategory = await createCategory(trimmedName);
+
+      setCategories((currentCategories) =>
+        [...currentCategories, createdCategory].sort((a, b) =>
+          a.name.localeCompare(b.name),
+        ),
+      );
+      closeCategoryModal();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to create category";
+      setCategoryError(message);
+    } finally {
+      setIsCreatingCategory(false);
+    }
+  };
+
   // Calculate category breakdown
   const categoryData = expenses.reduce(
     (acc, expense) => {
@@ -96,11 +155,11 @@ const HistoryPage: React.FC = () => {
     {} as Record<string, { category: string; amount: number; count: number }>,
   );
 
-  const categories = Object.values(categoryData).sort(
+  const categoryBreakdown = Object.values(categoryData).sort(
     (a, b) => b.amount - a.amount,
   );
-  const total = categories.reduce((sum, cat) => sum + cat.amount, 0);
-  const totalCount = categories.reduce((sum, cat) => sum + cat.count, 0);
+  const total = categoryBreakdown.reduce((sum, cat) => sum + cat.amount, 0);
+  const totalCount = categoryBreakdown.reduce((sum, cat) => sum + cat.count, 0);
 
   const pageStyle: React.CSSProperties = {
     padding: "48px 64px",
@@ -121,6 +180,12 @@ const HistoryPage: React.FC = () => {
     gap: "24px",
   };
 
+  const headerActionsStyle: React.CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+  };
+
   const titleStyle: React.CSSProperties = {
     fontSize: "40px",
     fontWeight: 700,
@@ -138,6 +203,18 @@ const HistoryPage: React.FC = () => {
     color: COLORS.secondary.s08,
   };
 
+  const categoryFormStyle: React.CSSProperties = {
+    display: "flex",
+    flexDirection: "column",
+    gap: "1rem",
+  };
+
+  const buttonGroupStyle: React.CSSProperties = {
+    display: "flex",
+    gap: "0.5rem",
+    justifyContent: "flex-end",
+  };
+
   return (
     <div style={pageStyle}>
       <div style={headerStyle}>
@@ -148,9 +225,14 @@ const HistoryPage: React.FC = () => {
             onYearChange={handleYearChange}
           />
         </div>
-        <Button variant="primary" onClick={() => setIsModalOpen(true)}>
-          Add Expense
-        </Button>
+        <div style={headerActionsStyle}>
+          <Button variant="secondary" onClick={() => setIsCategoryModalOpen(true)}>
+            Add Category
+          </Button>
+          <Button variant="primary" onClick={() => setIsModalOpen(true)}>
+            Add Expense
+          </Button>
+        </div>
       </div>
 
       <MonthNavigation
@@ -165,13 +247,14 @@ const HistoryPage: React.FC = () => {
         ) : (
           <>
             <CategoryBreakdown
-              categories={categories}
+              categories={categoryBreakdown}
               total={total}
               totalCount={totalCount}
             />
             <div style={{ marginTop: "32px" }}>
               <CalendarExpenseTable
                 expenses={expenses}
+                categories={categories}
                 onExpenseUpdated={fetchExpenses}
               />
             </div>
@@ -185,9 +268,45 @@ const HistoryPage: React.FC = () => {
         title="Add New Expense"
       >
         <ExpenseForm
+          categories={categories}
           onSubmit={handleAddExpense}
           onCancel={() => setIsModalOpen(false)}
         />
+      </Modal>
+
+      <Modal
+        isOpen={isCategoryModalOpen}
+        onClose={closeCategoryModal}
+        title="Add Category"
+      >
+        <form onSubmit={handleAddCategory} style={categoryFormStyle}>
+          <TextField
+            label="Category Name"
+            type="text"
+            placeholder="Enter category name"
+            value={categoryName}
+            onChange={(event) => {
+              setCategoryName(event.target.value);
+              setCategoryError(undefined);
+            }}
+            error={categoryError}
+            fullWidth
+            required
+          />
+          <div style={buttonGroupStyle}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={closeCategoryModal}
+              disabled={isCreatingCategory}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={isCreatingCategory}>
+              {isCreatingCategory ? "Creating..." : "Create Category"}
+            </Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );
