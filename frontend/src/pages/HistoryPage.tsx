@@ -5,7 +5,7 @@ import {
   fetchCategories,
   getExpenses,
 } from "../services/api";
-import { Category, Expense, ExpenseFormData } from "../types";
+import { Category, Expense, ExpenseFormData, CategorySummary } from "../types";
 import YearNavigation from "../components/YearNavigation";
 import { MonthNavigation } from "../components/MonthNavigation";
 import CategoryBreakdown from "../components/CategoryBreakdown";
@@ -143,7 +143,7 @@ const HistoryPage: React.FC = () => {
 
   // Calculate category breakdown
   const categoryData = expenses.reduce(
-    (acc, expense) => {
+    (acc: Record<string, CategorySummary>, expense: Expense) => {
       const category = expense.category || "Uncategorized";
       if (!acc[category]) {
         acc[category] = { category, amount: 0, count: 0 };
@@ -152,11 +152,11 @@ const HistoryPage: React.FC = () => {
       acc[category].count += 1;
       return acc;
     },
-    {} as Record<string, { category: string; amount: number; count: number }>,
+    {} as Record<string, CategorySummary>,
   );
 
   const categoryBreakdown = Object.values(categoryData).sort(
-    (a, b) => b.amount - a.amount,
+    (a: CategorySummary, b: CategorySummary) => b.amount - a.amount,
   );
   const total = categoryBreakdown.reduce((sum, cat) => sum + cat.amount, 0);
   const totalCount = categoryBreakdown.reduce((sum, cat) => sum + cat.count, 0);
