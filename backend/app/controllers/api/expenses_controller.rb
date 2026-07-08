@@ -1,6 +1,6 @@
 class Api::ExpensesController < ApplicationController
   def index
-    # sort by expense date first, then creation date in desc order
+    # sort by expense date first, then creation date in desc order as fallback
     expenses = Expense.includes(:category).order(date: :desc, created_at: :desc)
 
     if params[:year].present? && params[:month].present?
@@ -11,7 +11,7 @@ class Api::ExpensesController < ApplicationController
       end_date = start_date.end_of_month
 
       # removed unnecessary conversions
-      expenses = expenses.where(created_at: start_date..end_date)
+      expenses = expenses.where(date: start_date..end_date)
     end
 
     render json: expenses.map { |expense| format_expense(expense) }
