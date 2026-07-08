@@ -179,6 +179,6 @@ export async function deleteExpense(id: number): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new Error("Failed to delete expense");
+    throw new Error(await getErrorMessage(response, "Failed to delete expense"));
   }
 }
