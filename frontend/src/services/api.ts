@@ -8,7 +8,7 @@ const API_BASE_URL = "http://localhost:3000/api";
 
 interface ExpensePayload {
   description?: string;
-  amount: string;
+  amount?: string;
   category_id?: number;
   date?: string;
 }
