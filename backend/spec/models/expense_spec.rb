@@ -3,6 +3,7 @@ require 'rails_helper'
 RSpec.describe Expense, type: :model do
     let(:category) { Category.create(name: "Food") }
     let(:future_date) { Date.current + 1.day }
+    let(:past_date) { Date.current - 1.day }
 
     it "is valid with today's date" do
         expense = Expense.new(
@@ -19,7 +20,7 @@ RSpec.describe Expense, type: :model do
             description: "Dinner",
             amount: 50.00,
             category: category,
-            date: Date.current - 1.day
+            date: past_date
         )
     expect(expense).to be_valid
     end
