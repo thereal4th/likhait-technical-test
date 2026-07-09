@@ -2,6 +2,13 @@
  * Type definitions for the Expense Tracking System
  */
 
+export interface Category {
+  id: number;
+  name: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Expense {
   id: number;
   amount: number;
@@ -41,4 +48,11 @@ export interface DayExpenses {
   day: number;
   expenses: Expense[];
   total: number;
+}
+
+
+export interface CategorySummary {
+  category: string;
+  amount: number;
+  count: number;
 }
