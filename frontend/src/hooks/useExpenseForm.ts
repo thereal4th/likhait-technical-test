@@ -11,6 +11,14 @@ interface UseExpenseFormProps {
   onSubmit: (data: ExpenseFormData) => Promise<void>;
 }
 
+function getTodayDateString(): string {
+  return formatDate(new Date());
+}
+
+function isFutureDate(date: string): boolean {
+  return date > getTodayDateString();
+}
+
 export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
   const [formData, setFormData] = useState<ExpenseFormData>({
     amount: initialData?.amount || "",
@@ -47,6 +55,8 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
 
     if (!formData.date) {
       newErrors.date = "Date is required";
+    } else if (isFutureDate(formData.date)) {
+      newErrors.date = "Expense date cannot be in the future";
     }
 
     setErrors(newErrors);
@@ -68,7 +78,7 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
         amount: "",
         description: "",
         category: "",
-        date: formatDate(new Date()),
+        date: getTodayDateString(),
       });
       setErrors({});
     } catch (error) {
@@ -83,7 +93,7 @@ export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
       amount: initialData?.amount || "",
       description: initialData?.description || "",
       category: initialData?.category || "",
-      date: initialData?.date || formatDate(new Date()),
+      date: initialData?.date || getTodayDateString(),
     });
     setErrors({});
   };

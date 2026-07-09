@@ -6,6 +6,7 @@ import React from "react";
 import { Category, ExpenseFormData } from "../types";
 import { TextField, SelectBox, Button } from "../vibes";
 import { useExpenseForm } from "../hooks/useExpenseForm";
+import { formatDate } from "../utils/expenseUtils";
 
 interface ExpenseFormProps {
   categories: Category[];
@@ -27,6 +28,8 @@ export function ExpenseForm({
       initialData,
       onSubmit,
     });
+
+  const today = formatDate(new Date());
 
   const formStyle: React.CSSProperties = {
     display: "flex",
@@ -85,6 +88,7 @@ export function ExpenseForm({
         label="Date"
         type="date"
         value={formData.date}
+        max={today}
         onChange={(e) => handleChange("date", e.target.value)}
         error={errors.date}
         fullWidth

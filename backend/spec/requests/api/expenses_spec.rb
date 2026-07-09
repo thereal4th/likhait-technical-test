@@ -134,6 +134,76 @@ RSpec.describe "Api::Expenses", type: :request do
 
         expect(response).to have_http_status(:created)
       end
+
+      it "rejects future dates" do
+        invalid_params = {
+          expense: {
+            description: "Future expense",
+            amount: 100.00,
+            category_id: food_category.id,
+            date: Date.current + 1.day
+          }
+        }
+
+        expect {
+          post "/api/expenses", params: invalid_params, as: :json
+        }.not_to change(Expense, :count)
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        json = JSON.parse(response.body)
+        expect(json["errors"]).to include("Date cannot be in the future")
+      end
+
+      it "rejects missing dates" do
+        invalid_params = {
+          expense: {
+            description: "Missing date",
+            amount: 100.00,
+            category_id: food_category.id,
+            date: nil
+          }
+        }
+
+        expect {
+          post "/api/expenses", params: invalid_params, as: :json
+        }.not_to change(Expense, :count)
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        json = JSON.parse(response.body)
+        expect(json["errors"]).to include("Date can't be blank")
+      end
+    end
+  end
+
+  describe "PUT /api/expenses/:id" do
+    let!(:expense) do
+      Expense.create!(
+        description: "Groceries",
+        amount: 200.00,
+        category: food_category,
+        date: Date.current
+      )
+    end
+
+    it "updates an expense with today's date" do
+      put "/api/expenses/#{expense.id}",
+          params: { expense: { date: Date.current } },
+          as: :json
+
+      expect(response).to have_http_status(:success)
+      json = JSON.parse(response.body)
+      expect(json["date"]).to eq(Date.current.to_s)
+    end
+
+    it "rejects updates to a future date" do
+      put "/api/expenses/#{expense.id}",
+          params: { expense: { date: Date.current + 1.day } },
+          as: :json
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      json = JSON.parse(response.body)
+      expect(json["errors"]).to include("Date cannot be in the future")
+      expect(expense.reload.date).to eq(Date.current)
     end
   end
 end
