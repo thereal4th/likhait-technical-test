@@ -11,6 +11,14 @@ interface UseExpenseFormProps {
   onSubmit: (data: ExpenseFormData) => Promise<void>;
 }
 
+function getTodayDateString(): string {
+  return formatDate(new Date());
+}
+
+function isFutureDate(date: string): boolean {
+  return date > getTodayDateString();
+}
+
 export function useExpenseForm({ initialData, onSubmit }: UseExpenseFormProps) {
   const [formData, setFormData] = useState<ExpenseFormData>({
     amount: initialData?.amount || "",
