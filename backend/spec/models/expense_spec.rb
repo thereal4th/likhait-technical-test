@@ -32,4 +32,14 @@ RSpec.describe Expense, type: :model do
         )
     expect(expense).not_to be_valid
     end
+
+    it "requires a date" do
+        expense = Expense.new(
+            description: "Snack",
+            amount: 20.00,
+            category: category,
+            date: nil
+        )
+    expect(expense).not_to be_valid
+    end
 end
